@@ -96,7 +96,7 @@ def get_vietnam_stock_prices_periodically(
 ):
     """
     Fetches and prints the current prices for a list of stocks every N seconds
-    and sends an email if the price is below a benchmark.
+    and sends an email if the price is below a benchmark. Emails are sent only once per stock per breach.
 
     Args:
         ticker_benchmarks (Dict[str, float]): A dictionary mapping ticker symbols
@@ -105,6 +105,7 @@ def get_vietnam_stock_prices_periodically(
         interval_seconds (int): The interval in seconds to wait between each fetch.
     """
     ticker_symbols = list(ticker_benchmarks.keys())
+    alerted_tickers = set() # Use a set to track which tickers have already triggered an alert
     print(f"Starting to monitor prices for {ticker_symbols} every {interval_seconds} seconds. Press Ctrl+C to stop.")
     
     try:
@@ -118,9 +119,13 @@ def get_vietnam_stock_prices_periodically(
                     print(f"The current price of {ticker}.VN is: {price} VND")
                     benchmark = ticker_benchmarks.get(ticker)
                     if benchmark is not None and price <= benchmark:
-                        subject = f"PRICE ALERT: {ticker} is below {benchmark} VND"
-                        body = f"The current price of {ticker} is {price} VND, which is below your set benchmark of {benchmark} VND."
-                        send_email_notification(recipient_email, subject, body)
+                        # Check if we have already sent an email for this ticker
+                        if ticker not in alerted_tickers:
+                            subject = f"PRICE ALERT: {ticker} is below {benchmark} VND"
+                            body = f"The current price of {ticker} is {price} VND, which is below your set benchmark of {benchmark} VND."
+                            send_email_notification(recipient_email, subject, body)
+                            # Add the ticker to the set so we don't send another email for it
+                            alerted_tickers.add(ticker)
                 else:
                     print(f"Could not retrieve price for {ticker}.VN")
             
